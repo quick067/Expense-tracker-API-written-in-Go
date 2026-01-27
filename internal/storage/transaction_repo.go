@@ -3,6 +3,7 @@ package storage
 import (
 	"expense-tracker/internal/models"
 	"fmt"
+	"time"
 
 	"gorm.io/gorm"
 )
@@ -32,4 +33,21 @@ func (tr *TransactionRepo) GetTransactionsByUserID(userID uint) ([]models.Transa
 		return nil, fmt.Errorf("error selecting transactions: %w", result.Error)
 	}
 	return foundTransactions, nil
+}
+
+func (tr *TransactionRepo) GetTransactionsStatByPeriod(startDate, endDate time.Time, userID uint) ([]models.CategoryStat, error) {
+	categoryStatList := []models.CategoryStat{}
+	result := tr.db.Table("transactions").
+	Select("category, SUM(sum) as total_sum").
+	Where("user_id = ?", userID).
+	Where("type = ?", "Expense").
+	Where("created_at <= ? AND created_at >= ?", endDate, startDate).
+	Group("category").
+	Order("total_sum DESC").
+	Scan(&categoryStatList)
+
+	if result.Error != nil {
+		return nil, fmt.Errorf("error selecting transaction: %w", result.Error)
+	}
+	return categoryStatList, nil
 }

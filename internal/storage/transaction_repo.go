@@ -26,10 +26,10 @@ func (tr *TransactionRepo) CreateTransaction(transaction *models.Transaction) er
 }
 
 func (tr *TransactionRepo) GetTransactionsByUserID(userID uint) ([]models.Transaction, error) {
-	transactions := []models.Transaction{}
-	result := tr.db.Where("user_id = ?", userID).Find(&transactions)
+	foundTransactions := []models.Transaction{}
+	result := tr.db.Where("user_id = ?", userID).Find(&foundTransactions)
 	if result.Error != nil {
 		return nil, fmt.Errorf("error selecting transactions: %w", result.Error)
 	}
-	return transactions, nil
+	return foundTransactions, nil
 }

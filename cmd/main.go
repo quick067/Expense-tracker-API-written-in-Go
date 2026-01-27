@@ -41,7 +41,7 @@ func main() {
 	protected.GET("/transactions", newTHandler.GetAll)
 	protected.GET("/transactions/stats", newTHandler.GetMonthlyStats)
 	protected.GET("/transactions/stats/all", newTHandler.GetAllTimeStats)
-
+	protected.GET("/transactions/stats/daily", newTHandler.GetDailyStat)
 	
 	if err := r.Run(":8080"); err != nil {
 		log.Fatalf("Failed to run server: %v", err)

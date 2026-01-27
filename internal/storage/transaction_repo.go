@@ -38,16 +38,33 @@ func (tr *TransactionRepo) GetTransactionsByUserID(userID uint) ([]models.Transa
 func (tr *TransactionRepo) GetTransactionsStatByPeriod(startDate, endDate time.Time, userID uint) ([]models.CategoryStat, error) {
 	categoryStatList := []models.CategoryStat{}
 	result := tr.db.Table("transactions").
-	Select("category, SUM(sum) as total_sum").
-	Where("user_id = ?", userID).
-	Where("type = ?", "Expense").
-	Where("created_at <= ? AND created_at >= ?", endDate, startDate).
-	Group("category").
-	Order("total_sum DESC").
-	Scan(&categoryStatList)
+		Select("category, SUM(sum) as total_sum").
+		Where("user_id = ?", userID).
+		Where("type = ?", "Expense").
+		Where("created_at <= ? AND created_at >= ?", endDate, startDate).
+		Group("category").
+		Order("total_sum DESC").
+		Scan(&categoryStatList)
 
 	if result.Error != nil {
 		return nil, fmt.Errorf("error selecting transaction: %w", result.Error)
 	}
 	return categoryStatList, nil
+}
+
+func (tr *TransactionRepo) GetDailyStat(startDate, endDate time.Time, userID uint) ([]models.DailyStat, error) {
+	dailyStats := []models.DailyStat{}
+	result := tr.db.Table("transactions").
+	Select("DATE(created_at) as date, SUM(sum) as total_sum").
+	Where("user_id = ?", userID).
+	Where("type = ?", "Expense").
+	Where("created_at >= ? AND created_at <= ?", startDate, endDate).
+	Group("DATE(created_at)").
+	Order("DATE(created_at)").
+	Scan(&dailyStats)
+
+	if result.Error != nil {
+		return nil, fmt.Errorf("error selecting transactions: %w", result.Error)
+	}
+	return dailyStats, nil
 }

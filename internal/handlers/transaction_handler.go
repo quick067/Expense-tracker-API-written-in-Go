@@ -114,3 +114,22 @@ func (th *TransactionHandler) GetAllTimeStats(c *gin.Context) {
 
 	c.JSON(http.StatusOK, gin.H{"all time stats": stats})
 }
+
+func (th *TransactionHandler) GetDailyStat(c *gin.Context) {
+	userID, err := getUserIDFromCtx(c)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return 
+	}
+
+	from := c.Query("from")
+	to := c.Query("to")
+
+	stats, err := th.service.GetDailyStat(*userID, from, to)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	
+	c.JSON(http.StatusOK, gin.H{"daily stats": stats})
+}

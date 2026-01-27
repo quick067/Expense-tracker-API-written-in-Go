@@ -30,10 +30,10 @@ func (ts *TransactionService) CreateTransaction(sum decimal.Decimal, transaction
 	}
 
 	newTransaction := models.Transaction{
-		Sum: sum,
-		Type: models.TransactionType(transactionType),
+		Sum:      sum,
+		Type:     models.TransactionType(transactionType),
 		Category: category,
-		UserID: user_id,
+		UserID:   user_id,
 	}
 
 	if err := ts.repo.CreateTransaction(&newTransaction); err != nil {
@@ -50,8 +50,8 @@ func (ts *TransactionService) GetAllTransactions(userID uint) ([]models.Transact
 	return transactions, nil
 }
 
-func (ts *TransactionService) GetMonthlyStats(userID uint, year, month int) ([]models.CategoryStat, error){
-	monthStart := time.Date(year, time.Month(month), 1 , 0, 0, 0, 0, time.UTC)
+func (ts *TransactionService) GetMonthlyStats(userID uint, year, month int) ([]models.CategoryStat, error) {
+	monthStart := time.Date(year, time.Month(month), 1, 0, 0, 0, 0, time.UTC)
 	monthEnd := monthStart.AddDate(0, 1, 0).Add(time.Second * -1)
 
 	stats, err := ts.repo.GetTransactionsStatByPeriod(monthStart, monthEnd, userID)
@@ -61,7 +61,7 @@ func (ts *TransactionService) GetMonthlyStats(userID uint, year, month int) ([]m
 	return stats, nil
 }
 
-func (ts *TransactionService) GetAllTimeStats(userID uint) ([]models.CategoryStat, error){
+func (ts *TransactionService) GetAllTimeStats(userID uint) ([]models.CategoryStat, error) {
 	timeStart := time.Time{}
 	timeNow := time.Now()
 
@@ -69,5 +69,35 @@ func (ts *TransactionService) GetAllTimeStats(userID uint) ([]models.CategorySta
 	if err != nil {
 		return nil, fmt.Errorf("%w", err)
 	}
+	return stats, nil
+}
+
+func (ts *TransactionService) GetDailyStat(userID uint, startDate, endDate string) ([]models.DailyStat, error) {
+	var timeStart, timeEnd time.Time
+	var err error
+	if startDate == "" {
+		timeStart = time.Now().AddDate(0, -1, 0)
+	} else {
+		timeStart, err = time.Parse("2006-01-02", startDate)
+		if err != nil {
+			return nil, fmt.Errorf("error parsing time: %w", err)
+		}
+	}
+
+	if endDate == "" {
+		timeEnd = time.Now()
+	} else {
+		timeEnd, err = time.Parse("2006-01-02", endDate)
+		if err != nil {
+			return nil, fmt.Errorf("error parsing time: %w", err)
+		}
+		timeEnd = timeEnd.Add(time.Hour * 24).Add(-1 * time.Second)
+	}
+
+	stats, err := ts.repo.GetDailyStat(timeStart, timeEnd, userID)
+	if err != nil {
+		return nil, fmt.Errorf("%w", err)
+	}
+
 	return stats, nil
 }

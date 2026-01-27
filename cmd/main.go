@@ -10,8 +10,7 @@ import (
 	"expense-tracker/internal/storage"
 	"fmt"
 	"log"
-	"net/http"
-
+	
 	"github.com/gin-gonic/gin"
 )
 
@@ -24,20 +23,22 @@ func main() {
 	}
 	fmt.Println("Successfully connected!")
 	newUR := storage.NewUserRepo(db) 
-	newService := service.NewAuthService(newUR, cfg.JWTSecret)
-	newHandler := handlers.NewAuthHandler(newService)
+	newAService := service.NewAuthService(newUR, cfg.JWTSecret)
+	newAHandler := handlers.NewAuthHandler(newAService)
+
+	newTR := storage.NewTransactionRepo(db)
+	newTService := service.NewTransactionService(newTR)
+	newTHandler := handlers.NewTransactionHandler(newTService)
 
 	r := gin.Default()
 	v1 := r.Group("/v1")
-	v1.POST("/auth/register", newHandler.RegisterHandler)
-	v1.POST("/auth/login", newHandler.LoginHandler)
+	v1.POST("/auth/register", newAHandler.RegisterHandler)
+	v1.POST("/auth/login", newAHandler.LoginHandler)
 
 	protected := v1.Group("/")
 	protected.Use(middleware.AuthMiddleware(cfg.JWTSecret))
-	protected.GET("/profile", func(c *gin.Context) {
-		user_id, _ := c.Get("user_id")
-		c.JSON(http.StatusOK, gin.H{"user_id": user_id})
-	})
+	protected.POST("/transactions", newTHandler.Create)
+	protected.GET("/transactions", newTHandler.GetAll)
 	
 	if err := r.Run(":8080"); err != nil {
 		log.Fatalf("Failed to run server: %v", err)

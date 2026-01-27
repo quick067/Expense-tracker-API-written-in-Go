@@ -5,6 +5,7 @@ import (
 	"expense-tracker/internal/models"
 	"expense-tracker/internal/storage"
 	"fmt"
+	"time"
 
 	"github.com/shopspring/decimal"
 )
@@ -47,4 +48,26 @@ func (ts *TransactionService) GetAllTransactions(userID uint) ([]models.Transact
 		return nil, fmt.Errorf("%w", err)
 	}
 	return transactions, nil
+}
+
+func (ts *TransactionService) GetMonthlyStats(userID uint, year, month int) ([]models.CategoryStat, error){
+	monthStart := time.Date(year, time.Month(month), 1 , 0, 0, 0, 0, time.UTC)
+	monthEnd := monthStart.AddDate(0, 1, 0).Add(time.Second * -1)
+
+	stats, err := ts.repo.GetTransactionsStatByPeriod(monthStart, monthEnd, userID)
+	if err != nil {
+		return nil, fmt.Errorf("%w", err)
+	}
+	return stats, nil
+}
+
+func (ts *TransactionService) GetAllTimeStats(userID uint) ([]models.CategoryStat, error){
+	timeStart := time.Time{}
+	timeNow := time.Now()
+
+	stats, err := ts.repo.GetTransactionsStatByPeriod(timeStart, timeNow, userID)
+	if err != nil {
+		return nil, fmt.Errorf("%w", err)
+	}
+	return stats, nil
 }

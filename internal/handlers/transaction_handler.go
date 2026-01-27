@@ -4,6 +4,8 @@ import (
 	"expense-tracker/internal/service"
 	"fmt"
 	"net/http"
+	"strconv"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/shopspring/decimal"
@@ -71,4 +73,44 @@ func (th *TransactionHandler) GetAll(c *gin.Context){
 		return 
 	}
 	c.JSON(http.StatusOK, gin.H{"transactions": transactions})
+}
+
+func (th *TransactionHandler) GetMonthlyStats(c *gin.Context) {
+	userID, err := getUserIDFromCtx(c)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return 
+	}
+
+	year, err := strconv.Atoi(c.Query("year"))
+	if err != nil {
+		year = time.Now().Year()
+	}
+
+	month, err := strconv.Atoi(c.Query("month"))
+	if err != nil {
+		month = int(time.Now().Month())
+	}
+	stats, err := th.service.GetMonthlyStats(*userID, year, month)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return 
+	}
+	c.JSON(http.StatusOK, gin.H{"monthly stats": stats})
+}
+
+func (th *TransactionHandler) GetAllTimeStats(c *gin.Context) {
+	userID, err := getUserIDFromCtx(c)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return 
+	}
+
+	stats, err := th.service.GetAllTimeStats(*userID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return 
+	} 
+
+	c.JSON(http.StatusOK, gin.H{"all time stats": stats})
 }

@@ -10,7 +10,7 @@ import (
 	"expense-tracker/internal/storage"
 	"fmt"
 	"log"
-	
+
 	"github.com/gin-gonic/gin"
 )
 
@@ -39,6 +39,9 @@ func main() {
 	protected.Use(middleware.AuthMiddleware(cfg.JWTSecret))
 	protected.POST("/transactions", newTHandler.Create)
 	protected.GET("/transactions", newTHandler.GetAll)
+	protected.GET("/transactions/stats", newTHandler.GetMonthlyStats)
+	protected.GET("/transactions/stats/all", newTHandler.GetAllTimeStats)
+
 	
 	if err := r.Run(":8080"); err != nil {
 		log.Fatalf("Failed to run server: %v", err)

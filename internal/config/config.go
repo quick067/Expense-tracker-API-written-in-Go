@@ -15,6 +15,8 @@ type Config struct{
 	DBPort string
 
 	JWTSecret string
+
+	ServerPort string
 }
 
 func Load() *Config {
@@ -30,6 +32,8 @@ func Load() *Config {
 		DBPort: os.Getenv("DB_PORT"),
 
 		JWTSecret: os.Getenv("JWTSECRET"),
+
+		ServerPort: os.Getenv("SERVER_PORT"),
 	}
 
 	return &config

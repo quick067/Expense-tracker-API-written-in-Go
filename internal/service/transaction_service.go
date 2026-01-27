@@ -3,7 +3,6 @@ package service
 import (
 	"errors"
 	"expense-tracker/internal/models"
-	"expense-tracker/internal/storage"
 	"fmt"
 	"time"
 
@@ -14,11 +13,18 @@ var (
 	ErrInvalidTransactionType = errors.New("Invalid transaction type")
 )
 
-type TransactionService struct {
-	repo *storage.TransactionRepo
+type TransactionRepo interface{
+	CreateTransaction(transaction *models.Transaction) error
+	GetTransactionsByUserID(userID uint, limit, offset int) ([]models.Transaction, error)
+	GetTransactionsStatByPeriod(startDate, endDate time.Time, userID uint) ([]models.CategoryStat, error)
+	GetDailyStat(startDate, endDate time.Time, userID uint) ([]models.DailyStat, error)
 }
 
-func NewTransactionService(repo *storage.TransactionRepo) *TransactionService {
+type TransactionService struct {
+	repo TransactionRepo
+}
+
+func NewTransactionService(repo TransactionRepo) *TransactionService {
 	return &TransactionService{
 		repo: repo,
 	}

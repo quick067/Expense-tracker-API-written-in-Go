@@ -18,12 +18,17 @@ var (
 	ErrInvalidCredentials = errors.New("invalid credentials")
 )
 
+type UserRepo interface{
+	CreateUser(user *models.User) error
+	GetUser(email string) (*models.User, error)
+}
+
 type AuthService struct {
-	repo *storage.UserRepo
+	repo UserRepo
 	JWTSecret string
 }
 
-func NewAuthService(repo *storage.UserRepo, secretKey string) *AuthService {
+func NewAuthService(repo UserRepo, secretKey string) *AuthService {
 	return &AuthService{
 		repo: repo,
 		JWTSecret: secretKey,

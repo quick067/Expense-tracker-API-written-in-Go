@@ -1,7 +1,7 @@
 package handlers
 
 import (
-	"expense-tracker/internal/service"
+	"expense-tracker/internal/models"
 	"fmt"
 	"net/http"
 	"strconv"
@@ -11,11 +11,19 @@ import (
 	"github.com/shopspring/decimal"
 )
 
-type TransactionHandler struct {
-	service *service.TransactionService
+type TransactionService interface{
+	CreateTransaction(sum decimal.Decimal, transactionType, category string, user_id uint) error
+	GetAllTransactions(userID uint, page, limit int) ([]models.Transaction, error)
+	GetMonthlyStats(userID uint, year, month int) ([]models.CategoryStat, error)
+	GetAllTimeStats(userID uint) ([]models.CategoryStat, error)
+	GetDailyStat(userID uint, startDate, endDate string) ([]models.DailyStat, error)
 }
 
-func NewTransactionHandler(service *service.TransactionService) *TransactionHandler {
+type TransactionHandler struct {
+	service TransactionService
+}
+
+func NewTransactionHandler(service TransactionService) *TransactionHandler {
 	return &TransactionHandler{
 		service: service,
 	}

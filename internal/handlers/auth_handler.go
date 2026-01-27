@@ -9,11 +9,16 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-type AuthHandler struct {
-	service *service.AuthService
+type AuthService interface{
+	RegisterUser(name, email, password string) error
+	LoginUser(email, password string) (string, error)
 }
 
-func NewAuthHandler(service *service.AuthService) *AuthHandler {
+type AuthHandler struct {
+	service AuthService
+}
+
+func NewAuthHandler(service AuthService) *AuthHandler {
 	return &AuthHandler{
 		service: service,
 	}

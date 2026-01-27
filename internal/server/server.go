@@ -19,6 +19,8 @@ type Server struct {
 
 func NewServer(db *gorm.DB, cfg config.Config) *Server {
 	engine := gin.Default()
+	engine.Use(middleware.LoggerMiddleware())
+	engine.Use(gin.Recovery())
 	return &Server{
 		engine: engine,
 		db: db, 

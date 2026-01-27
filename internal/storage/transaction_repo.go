@@ -26,9 +26,9 @@ func (tr *TransactionRepo) CreateTransaction(transaction *models.Transaction) er
 	return nil
 }
 
-func (tr *TransactionRepo) GetTransactionsByUserID(userID uint) ([]models.Transaction, error) {
+func (tr *TransactionRepo) GetTransactionsByUserID(userID uint, limit, offset int) ([]models.Transaction, error) {
 	foundTransactions := []models.Transaction{}
-	result := tr.db.Where("user_id = ?", userID).Find(&foundTransactions)
+	result := tr.db.Where("user_id = ?", userID).Order("created_at DESC").Limit(limit).Offset(offset).Find(&foundTransactions)
 	if result.Error != nil {
 		return nil, fmt.Errorf("error selecting transactions: %w", result.Error)
 	}

@@ -42,8 +42,12 @@ func (ts *TransactionService) CreateTransaction(sum decimal.Decimal, transaction
 	return nil
 }
 
-func (ts *TransactionService) GetAllTransactions(userID uint) ([]models.Transaction, error) {
-	transactions, err := ts.repo.GetTransactionsByUserID(userID)
+func (ts *TransactionService) GetAllTransactions(userID uint, page, limit int) ([]models.Transaction, error) {
+	offset := (page - 1) * limit
+	if offset < 0 {
+		offset = 0
+	}
+	transactions, err := ts.repo.GetTransactionsByUserID(userID, limit, offset)
 	if err != nil {
 		return nil, fmt.Errorf("%w", err)
 	}

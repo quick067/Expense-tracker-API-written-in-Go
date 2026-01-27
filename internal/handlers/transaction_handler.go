@@ -67,7 +67,18 @@ func (th *TransactionHandler) GetAll(c *gin.Context){
 		return 
 	}
 
-	transactions, err := th.service.GetAllTransactions(*userID)
+	pageStr := c.Query("page")
+	page, err := strconv.Atoi(pageStr)
+	if err != nil {
+		page = 1
+	}
+	limitStr := c.Query("limit")
+	limit, err := strconv.Atoi(limitStr)
+	if err != nil {
+		limit = 10
+	}
+
+	transactions, err := th.service.GetAllTransactions(*userID, page, limit)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return 

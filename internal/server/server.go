@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"expense-tracker/internal/config"
 	"expense-tracker/internal/handlers"
 	"expense-tracker/internal/middleware"
@@ -9,12 +10,15 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
+
+	"net/http"
 )
 
 type Server struct {
 	engine *gin.Engine
 	db *gorm.DB 
 	cfg config.Config
+	server *http.Server
 }
 
 func NewServer(db *gorm.DB, cfg config.Config) *Server {
@@ -50,7 +54,20 @@ func (s *Server) RunServer() error {
 	protected.GET("/transactions/stats/all", transactionHandler.GetAllTimeStats)
 	protected.GET("/transactions/stats/daily", transactionHandler.GetDailyStat)
 
-	if err := s.engine.Run(s.cfg.ServerPort); err != nil {
+	newServ := http.Server{
+		Addr: s.cfg.ServerPort,
+		Handler: s.engine,
+	}
+	s.server = &newServ
+	if err := s.server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+		return err
+	}
+	return nil
+}
+
+func (s *Server) ShutdownGracefully(ctx context.Context) error {
+	err := s.server.Shutdown(ctx)
+	if err != nil {
 		return err
 	}
 	return nil

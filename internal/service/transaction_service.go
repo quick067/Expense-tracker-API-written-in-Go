@@ -31,7 +31,8 @@ func NewTransactionService(repo TransactionRepo) *TransactionService {
 }
 
 func (ts *TransactionService) CreateTransaction(sum decimal.Decimal, transactionType, category string, user_id uint) error {
-	if transactionType != "Income" && transactionType != "Expense" {
+	if models.TransactionType(transactionType) != models.Expense &&
+	models.TransactionType(transactionType) != models.Income {
 		return fmt.Errorf("%w", ErrInvalidTransactionType)
 	}
 

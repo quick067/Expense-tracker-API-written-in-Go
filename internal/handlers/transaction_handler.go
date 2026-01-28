@@ -1,17 +1,18 @@
 package handlers
 
 import (
-	"expense-tracker/internal/models"
 	"fmt"
 	"net/http"
 	"strconv"
 	"time"
 
+	"expense-tracker/internal/models"
+
 	"github.com/gin-gonic/gin"
 	"github.com/shopspring/decimal"
 )
 
-type TransactionService interface{
+type TransactionService interface {
 	CreateTransaction(sum decimal.Decimal, transactionType, category string, user_id uint) error
 	GetAllTransactions(userID uint, page, limit int) ([]models.Transaction, error)
 	GetMonthlyStats(userID uint, year, month int) ([]models.CategoryStat, error)
@@ -35,7 +36,7 @@ type CreateTransactionRequest struct {
 	Category string          `json:"category" binding:"required"`
 }
 
-func getUserIDFromCtx(c *gin.Context) (*uint, error){
+func getUserIDFromCtx(c *gin.Context) (*uint, error) {
 	anyUserID, ok := c.Get("user_id")
 	if !ok {
 		return nil, fmt.Errorf("token parsing failed")
@@ -51,7 +52,7 @@ func getUserIDFromCtx(c *gin.Context) (*uint, error){
 func (th *TransactionHandler) Create(c *gin.Context) {
 	createTransactionReq := CreateTransactionRequest{}
 	if err := c.ShouldBind(&createTransactionReq); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 
@@ -62,17 +63,17 @@ func (th *TransactionHandler) Create(c *gin.Context) {
 	}
 
 	if err := th.service.CreateTransaction(createTransactionReq.Sum, createTransactionReq.Type, createTransactionReq.Category, *userID); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "internal server error"})
 		return
 	}
 	c.JSON(http.StatusCreated, gin.H{"status": "created"})
 }
 
-func (th *TransactionHandler) GetAll(c *gin.Context){
+func (th *TransactionHandler) GetAll(c *gin.Context) {
 	userID, err := getUserIDFromCtx(c)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
-		return 
+		return
 	}
 
 	pageStr := c.Query("page")
@@ -88,8 +89,8 @@ func (th *TransactionHandler) GetAll(c *gin.Context){
 
 	transactions, err := th.service.GetAllTransactions(*userID, page, limit)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
-		return 
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "internal server error"})
+		return
 	}
 	c.JSON(http.StatusOK, gin.H{"transactions": transactions})
 }
@@ -98,7 +99,7 @@ func (th *TransactionHandler) GetMonthlyStats(c *gin.Context) {
 	userID, err := getUserIDFromCtx(c)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
-		return 
+		return
 	}
 
 	year, err := strconv.Atoi(c.Query("year"))
@@ -112,8 +113,8 @@ func (th *TransactionHandler) GetMonthlyStats(c *gin.Context) {
 	}
 	stats, err := th.service.GetMonthlyStats(*userID, year, month)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
-		return 
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "internal server error"})
+		return
 	}
 	c.JSON(http.StatusOK, gin.H{"monthly stats": stats})
 }
@@ -122,14 +123,14 @@ func (th *TransactionHandler) GetAllTimeStats(c *gin.Context) {
 	userID, err := getUserIDFromCtx(c)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
-		return 
+		return
 	}
 
 	stats, err := th.service.GetAllTimeStats(*userID)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
-		return 
-	} 
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "internal server error"})
+		return
+	}
 
 	c.JSON(http.StatusOK, gin.H{"all time stats": stats})
 }
@@ -138,7 +139,7 @@ func (th *TransactionHandler) GetDailyStat(c *gin.Context) {
 	userID, err := getUserIDFromCtx(c)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
-		return 
+		return
 	}
 
 	from := c.Query("from")
@@ -146,9 +147,9 @@ func (th *TransactionHandler) GetDailyStat(c *gin.Context) {
 
 	stats, err := th.service.GetDailyStat(*userID, from, to)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "internal server error"})
 		return
 	}
-	
+
 	c.JSON(http.StatusOK, gin.H{"daily stats": stats})
 }

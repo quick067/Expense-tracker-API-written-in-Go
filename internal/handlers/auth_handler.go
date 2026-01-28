@@ -48,7 +48,7 @@ func (ah *AuthHandler) RegisterHandler(c *gin.Context) {
 			c.JSON(http.StatusConflict, gin.H{"error": err.Error()})
 			return
 		}
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "internal server error"})
 		return
 	}
 	c.JSON(http.StatusCreated, gin.H{"status": "created"})
@@ -63,11 +63,15 @@ func (ah *AuthHandler) LoginHandler(c *gin.Context) {
 
 	token, err := ah.service.LoginUser(loginReq.Email, loginReq.Password)
 	if err != nil {
+		if errors.Is(err, service.ErrUserNotFound){
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid email or password"})
+			return
+		}
 		if errors.Is(err, service.ErrInvalidCredentials){
 			c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid email or password"})
 			return
 		}
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "internal server error"})
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"status": "ok", "token": token})

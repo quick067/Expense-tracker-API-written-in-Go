@@ -1,6 +1,20 @@
 version: '3.8'
 
 services:
+  app:
+    build: .
+    depends_on: 
+      - db
+    ports:
+      - "8080:8080"
+    environment:
+      DB_HOST: db
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_PORT: "5432"
+      DB_NAME: ${DB_NAME}
+      JWTSECRET: ${JWTSECRET}
+
   db:
     image: postgres:15-alpine
     environment:

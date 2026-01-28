@@ -35,6 +35,9 @@ func (ts *TransactionService) CreateTransaction(sum decimal.Decimal, transaction
 	models.TransactionType(transactionType) != models.Income {
 		return fmt.Errorf("%w", ErrInvalidTransactionType)
 	}
+	if !sum.IsPositive(){
+		return fmt.Errorf("sum must be a positive")
+	}
 
 	newTransaction := models.Transaction{
 		Sum:      sum,

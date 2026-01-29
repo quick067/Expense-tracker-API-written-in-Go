@@ -35,6 +35,14 @@ type LoginRequest struct {
 	Password string `json:"password" binding:"required"`
 }
 
+
+// @Summary Handler for register a new user
+// @Tags Auth
+// @Accept json
+// @Produce json
+// @Param input body RegisterRequest true "Account info"
+// @Success 201 {object} map[string]string
+// @Router /auth/register [post]
 func (ah *AuthHandler) RegisterHandler(c *gin.Context) {
 	registerReq := RegisterRequest{}
 	if err := c.ShouldBind(&registerReq); err != nil {
@@ -54,6 +62,13 @@ func (ah *AuthHandler) RegisterHandler(c *gin.Context) {
 	c.JSON(http.StatusCreated, gin.H{"status": "created"})
 }
 
+// @Summary Handler for login a user
+// @Tags Auth
+// @Accept json
+// @Produce json
+// @Param input body LoginRequest true "Account info"
+// @Success 200 {object} map[string]string
+// @Router /auth/login [post]
 func (ah *AuthHandler) LoginHandler(c *gin.Context) {
 	loginReq := LoginRequest{}
 	if err := c.ShouldBind(&loginReq); err != nil {

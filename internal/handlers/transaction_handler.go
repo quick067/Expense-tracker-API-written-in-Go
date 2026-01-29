@@ -1,12 +1,14 @@
 package handlers
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
 	"strconv"
 	"time"
 
 	"expense-tracker/internal/models"
+	"expense-tracker/internal/service"
 
 	"github.com/gin-gonic/gin"
 	"github.com/shopspring/decimal"
@@ -49,6 +51,14 @@ func getUserIDFromCtx(c *gin.Context) (*uint, error) {
 	return &userID, nil
 }
 
+// @Summary Handler for create a transaction
+// @Tags Transactions
+// @Accept json
+// @Produce json
+// @Param input body CreateTransactionRequest true "Transaction info"
+// @Security BearerAuth
+// @Success 201 {object} map[string]string
+// @Router /transactions [post]
 func (th *TransactionHandler) Create(c *gin.Context) {
 	createTransactionReq := CreateTransactionRequest{}
 	if err := c.ShouldBind(&createTransactionReq); err != nil {
@@ -63,12 +73,25 @@ func (th *TransactionHandler) Create(c *gin.Context) {
 	}
 
 	if err := th.service.CreateTransaction(createTransactionReq.Sum, createTransactionReq.Type, createTransactionReq.Category, *userID); err != nil {
+		if errors.Is(err, service.ErrInvalidTransactionType) {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "internal server error"})
 		return
 	}
 	c.JSON(http.StatusCreated, gin.H{"status": "created"})
 }
 
+// @Summary Handler for get all transactions list
+// @Description Returns list of transactions sorted chronologically (newest first). Used for history feed
+// @Tags Transactions
+// @Security BearerAuth
+// @Produce json
+// @Param page query int false "Page number (default 1)"
+// @Param limit query int false "Items per page (default 10)"
+// @Success 200 {array} map[string]interface{}
+// @Router /transactions [get]
 func (th *TransactionHandler) GetAll(c *gin.Context) {
 	userID, err := getUserIDFromCtx(c)
 	if err != nil {
@@ -95,6 +118,14 @@ func (th *TransactionHandler) GetAll(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"transactions": transactions})
 }
 
+// @Summary Handler for get a monthly stats
+// @Tags Transactions
+// @Security BearerAuth
+// @Produce json
+// @Param month query int true "Month number (1-12)"
+// @Param year query int true "Year (e.g. 2026)"
+// @Success 200 {array} map[string]interface{}
+// @Router /transactions/stats/month [get]
 func (th *TransactionHandler) GetMonthlyStats(c *gin.Context) {
 	userID, err := getUserIDFromCtx(c)
 	if err != nil {
@@ -119,7 +150,14 @@ func (th *TransactionHandler) GetMonthlyStats(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"monthly stats": stats})
 }
 
-func (th *TransactionHandler) GetAllTimeStats(c *gin.Context) {
+// @Summary Handler for get spending summary by category
+// @Description Returns total spend amount by category (sorted by amount desc). Used for charts.
+// @Tags Transactions
+// @Security BearerAuth
+// @Produce json
+// @Success 200 {array} map[string]interface{}
+// @Router /transactions/stats/all [get]
+func (th *TransactionHandler) GetCategorySummary(c *gin.Context) {
 	userID, err := getUserIDFromCtx(c)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
@@ -135,7 +173,15 @@ func (th *TransactionHandler) GetAllTimeStats(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"all time stats": stats})
 }
 
-func (th *TransactionHandler) GetDailyStat(c *gin.Context) {
+// @Summary Handler for get a daily stats
+// @Tags Transactions
+// @Security BearerAuth
+// @Produce json
+// @Param from query string true "Start date (YYYY-MM-dd)"
+// @Param to query string true "End date (YYYY-MM-dd)"
+// @Success 200 {array} map[string]interface{}
+// @Router /transactions/stats/daily [get]
+func (th *TransactionHandler) GetDailyStats(c *gin.Context) {
 	userID, err := getUserIDFromCtx(c)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})

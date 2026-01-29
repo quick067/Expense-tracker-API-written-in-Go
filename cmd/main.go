@@ -13,12 +13,20 @@ import (
 	"time"
 )
 
+// @title Expense Tracker API
+// @version 1.0
+// @description API service for tracking finances
+// @host localhost:8080
+// @BasePath /v1
+// @securityDefinitions.apikey BearerAuth
+// @in header
+// @name Authorization
 func main() {
 	cfg := config.Load()
 	logger.Init()
 	defer logger.Log.Sync()
 
-	db, err := storage.NewDBConnection(cfg.DBHost, cfg.DBUser, cfg.DBPassword, cfg.DBName, cfg.DBPort) 
+	db, err := storage.NewDBConnection(cfg.DBHost, cfg.DBUser, cfg.DBPassword, cfg.DBName, cfg.DBPort)
 	if err != nil {
 		log.Fatalf("Error connecting to db: %s", err)
 	}
@@ -33,10 +41,10 @@ func main() {
 		}
 	}()
 
-	<- quitc
+	<-quitc
 	log.Printf("Shutting down the server...")
 
-	ctx, cancel := context.WithTimeout(context.Background(), 4 *time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Second)
 	defer cancel()
 
 	if err := server.ShutdownGracefully(ctx); err != nil {

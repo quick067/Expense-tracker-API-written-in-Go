@@ -4,6 +4,7 @@ import (
 	"errors"
 	"expense-tracker/internal/models"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/shopspring/decimal"
@@ -31,17 +32,28 @@ func NewTransactionService(repo TransactionRepo) *TransactionService {
 }
 
 func (ts *TransactionService) CreateTransaction(sum decimal.Decimal, transactionType, category string, user_id uint) error {
-	if models.TransactionType(transactionType) != models.Expense &&
-	models.TransactionType(transactionType) != models.Income {
+	typeLowerCase := strings.ToLower(strings.TrimSpace(transactionType))
+
+	var dbTransactionType string
+
+	switch typeLowerCase{
+	case "income":
+		dbTransactionType = "Income"
+		if sum.LessThan(decimal.Zero){
+			sum = sum.Abs()
+		}
+	case "expense":
+		dbTransactionType = "Expense"
+		if sum.GreaterThan(decimal.Zero){
+			sum = sum.Neg()
+		}
+	default:
 		return fmt.Errorf("%w", ErrInvalidTransactionType)
-	}
-	if !sum.IsPositive(){
-		return fmt.Errorf("sum must be a positive")
 	}
 
 	newTransaction := models.Transaction{
 		Sum:      sum,
-		Type:     models.TransactionType(transactionType),
+		Type:     models.TransactionType(dbTransactionType),
 		Category: category,
 		UserID:   user_id,
 	}

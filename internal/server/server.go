@@ -1,7 +1,6 @@
 package server
 
 import (
-	"context"
 	"expense-tracker/internal/config"
 	"expense-tracker/internal/handlers"
 	"expense-tracker/internal/middleware"
@@ -10,8 +9,13 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
+	swaggerFiles "github.com/swaggo/files"
+	ginSwagger "github.com/swaggo/gin-swagger"
+	_ "expense-tracker/docs"
+	
 
 	"net/http"
+	"context"
 )
 
 type Server struct {
@@ -42,6 +46,7 @@ func (s *Server) RunServer() error {
 	authHandler := handlers.NewAuthHandler(authService)
 	transactionHandler := handlers.NewTransactionHandler(transactionService)
 
+	s.engine.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
 	v1 := s.engine.Group("/v1")
 	v1.POST("/auth/register", authHandler.RegisterHandler)
 	v1.POST("/auth/login", authHandler.LoginHandler)
@@ -51,8 +56,8 @@ func (s *Server) RunServer() error {
 	protected.POST("/transactions", transactionHandler.Create)
 	protected.GET("/transactions", transactionHandler.GetAll)
 	protected.GET("/transactions/stats/month", transactionHandler.GetMonthlyStats)
-	protected.GET("/transactions/stats/all", transactionHandler.GetAllTimeStats)
-	protected.GET("/transactions/stats/daily", transactionHandler.GetDailyStat)
+	protected.GET("/transactions/stats/all", transactionHandler.GetCategorySummary)
+	protected.GET("/transactions/stats/daily", transactionHandler.GetDailyStats)
 
 	newServ := http.Server{
 		Addr: s.cfg.ServerPort,
